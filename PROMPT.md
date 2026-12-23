@@ -18,7 +18,7 @@ If the user describes the project instead of choosing, decide and explain why in
 
 ### One package
 
-Keep the root `src/`. Remove `turbo` with pnpm, delete `turbo.json` and replace Turbo calls in `package.json` and `tools/check.ts` with direct pnpm scripts. Keep the build before CLI tests, run independent checks even after a failure, preserve nonzero exits and write the same evidence. Keep pnpm workspace settings.
+Keep the root `src/`. Remove `turbo` with pnpm, delete `turbo.json` and replace Turbo calls in `package.json` and `tools/check.ts` with direct pnpm scripts. Keep the build before CLI tests, run independent checks even after a failure, preserve nonzero exits and write the same evidence. Preserve both `check` and `verify` and keep pnpm workspace settings.
 
 ### Multiple packages
 
@@ -28,7 +28,7 @@ Keep Turborepo. Set up only the packages the project needs.
 - Require each package to declare its own dependencies. Use `workspace:*` for internal dependencies and exact versions for external ones. Apps and libraries may depend on libraries. Reject dependencies on apps, cycles and undeclared imports.
 - Expose library entry points through `package.json` exports. Import across packages by package name. Reject private subpaths, relative paths and aliases that cross package boundaries. Keep the one-hop named re-export rule for public module indexes.
 - Run shared checks once at the root. Require every package to typecheck, build and run tests. Use Turbo to build dependencies before consumers typecheck or build, and build each app before its integration tests. Fail on missing tasks or empty suites.
-- Extend Oxlint, dependency-cruiser, Knip, Vitest and `tools/` to cover every workspace. Check every manifest, TypeScript project, module boundary, environment schema and protected path. Keep root tooling covered. Fail if any source file escapes lint or typechecking.
+- Extend Oxlint, dependency-cruiser, Knip, Vitest, Stryker and `tools/` to cover every workspace. Check every manifest, TypeScript project, module boundary, environment schema and protected path. Keep root tooling covered. Fail if any source file escapes lint or typechecking.
 - Use fixtures to prove a public package import works from a clean build and private imports, cycles and business logic importing adapters fail. In each package independently, introduce a type error and a dropped Result, confirm the root check catches both, then restore the code.
 
 ## Independent concurrent instances
@@ -42,4 +42,4 @@ Test two instances running together with different inputs. For stateful apps, wr
 1. For either layout, refresh the lockfile, run `pnpm install --frozen-lockfile` and verify the same root `pnpm run check` locally and in CI.
 2. Replace the sample with the smallest working path. First demonstrate the missing behavior with a failing test. Exercise real boundaries. Parse inputs directly with Zod, use concrete types throughout and propagate typed failures.
 3. Preserve the checks. Turn new constraints into executable checks with passing and failing examples. Keep each change on its own branch off main. Include a review note for protected changes.
-4. Run `pnpm run fmt` and `pnpm run check`. Exercise the built application. Return the revision, before/after evidence, commands to reproduce, unresolved risks and any decision that needs me.
+4. Run `pnpm run fmt`, `pnpm run check` and `pnpm run verify`. Exercise the built application. Return the revision, before/after evidence, commands to reproduce, unresolved risks and any decision that needs me.
