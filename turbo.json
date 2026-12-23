@@ -5,7 +5,7 @@
     "lint": {},
     "typecheck": {},
     "build": { "outputs": ["dist/**"] },
-    "spec": { "dependsOn": ["build"], "cache": false },
+    "spec": { "dependsOn": ["build"], "env": ["TEST_SEED"], "cache": false },
     "architecture": {},
     "policy": { "cache": false },
     "results": {},

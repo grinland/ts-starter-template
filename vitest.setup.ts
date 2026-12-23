@@ -1,7 +1,11 @@
 import { afterAll, afterEach, onTestFinished, vi } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
+import { configureGlobal } from "fast-check";
 import { join } from "node:path";
+import { seed } from "./tools/seed.ts";
 import { tmpdir } from "node:os";
+
+configureGlobal({ seed });
 
 const directories = new Set<string>();
 const originalCwd = process.cwd();

@@ -90,6 +90,7 @@ await test("the production linter and compiler reject invalid application and to
   const args = [...lintArgs, "--format", "unix"];
   write("tools/.oxlintrc.json", "{}");
   const valid = "export function read(input: string): string { return input.trim(); }";
+  write("src/adapters/index.ts", "export function now(): number { return Date.now(); }");
   write(file, valid);
   write(tool, valid);
   run("oxlint", args, 0);
@@ -102,7 +103,15 @@ await test("the production linter and compiler reject invalid application and to
     'function choose(kind: "a" | "b"): number { switch(kind) { case "a": return 1; default: return 0; } }',
     "export { choose, fail, sample, value };",
   ].join("\n");
-  write(file, invalid);
+  const effects = [
+    "Date.now()",
+    "new Date()",
+    "Math.random()",
+    "crypto.randomUUID()",
+    "performance.now()",
+    "setTimeout(String, 1)",
+  ];
+  write(file, [invalid, ...effects.map((value) => `String(${value});`)].join("\n"));
   write(tool, invalid);
   const diagnostics = run("oxlint", args, 1).split("\n");
   for (const path of [file, tool]) {
@@ -111,6 +120,13 @@ await test("the production linter and compiler reject invalid application and to
     match(issues, /\(consistent-type-assertions\)/u);
     match(issues, /\(switch-exhaustiveness-check\)/u);
     match(issues, /\(no-restricted-globals\)/u);
+  }
+  for (const [index, effect] of effects.entries()) {
+    const line = invalid.split("\n").length + index + 1;
+    const issue = diagnostics.find(
+      (entry) => entry.startsWith(`${file}:${line}:`) && entry.includes("no-restricted-"),
+    );
+    equal(issue !== undefined, true, effect);
   }
   const errors = run("tsc", ["--noEmit", "--pretty", "false"], 2);
   match(errors, /^src\/domain\/index\.ts\(.*error TS2322/mu);

@@ -1,8 +1,10 @@
 import { defineConfig } from "vitest/config";
+import { seed } from "./tools/seed.ts";
 
 export default defineConfig({
   test: {
     allowOnly: false,
+    env: { TEST_SEED: String(seed) },
     expect: { requireAssertions: true },
     fileParallelism: false,
     include: ["src/**/*.test.ts", "tests/**/*.test.ts"],
@@ -12,7 +14,7 @@ export default defineConfig({
     pool: "forks",
     restoreMocks: true,
     retry: 0,
-    sequence: { shuffle: true },
+    sequence: { seed, shuffle: true },
     setupFiles: ["./vitest.setup.ts"],
     unstubEnvs: true,
     unstubGlobals: true,

@@ -1,9 +1,11 @@
-import { createWriteStream, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, createWriteStream, mkdirSync, writeFileSync } from "node:fs";
 import { execFileSync, spawn } from "node:child_process";
 import process, { env } from "node:process";
 import { fileURLToPath } from "node:url";
 import { finished } from "node:stream/promises";
 import { once } from "node:events";
+import { performance } from "node:perf_hooks";
+import { seed } from "./seed.ts";
 
 function git(...args: readonly string[]): string {
   return execFileSync("git", args, { encoding: "utf8" }).trim();
@@ -24,7 +26,8 @@ const tasks = [
   "spec",
 ];
 const log = createWriteStream("evidence/check.log");
-const start = Date.now();
+process.stdout.write(`Replay with TEST_SEED=${seed} pnpm run check\n`);
+const start = performance.now();
 const run = spawn(
   process.execPath,
   [
@@ -36,7 +39,7 @@ const run = spawn(
     "--force",
   ],
   {
-    env: { ...env, TURBO_TELEMETRY_DISABLED: "1" },
+    env: { ...env, TEST_SEED: String(seed), TURBO_TELEMETRY_DISABLED: "1" },
     stdio: ["ignore", "pipe", "pipe"],
   },
 );
@@ -49,11 +52,19 @@ log.end();
 await finished(log);
 const result = {
   dirty,
-  durationMs: Date.now() - start,
+  durationMs: Math.round(performance.now() - start),
   exitCode: run.exitCode ?? 1,
   node: process.version,
   revision,
+  seed,
   tasks,
 };
 writeFileSync("evidence/check.json", `${JSON.stringify(result, null, 2)}\n`);
+if (result.exitCode !== 0) {
+  const path = `evidence/failures/${revision}-${seed}`;
+  mkdirSync(path, { recursive: true });
+  for (const file of ["check.json", "check.log"]) {
+    copyFileSync(`evidence/${file}`, `${path}/${file}`);
+  }
+}
 process.exitCode = result.exitCode;
