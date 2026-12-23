@@ -72,7 +72,8 @@
     "typescript/method-signature-style": "off",
     "promise/avoid-new": "off",
     "promise/param-names": "off",
-    "import/group-exports": "error"
+    "import/group-exports": "error",
+    "starter/public-exports": "error"
   },
   "overrides": [
     {
@@ -184,5 +185,6 @@
         "vitest/valid-expect": "error"
       }
     }
-  ]
+  ],
+  "jsPlugins": ["./tools/public-exports.mjs"]
 }

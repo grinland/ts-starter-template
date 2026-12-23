@@ -18,6 +18,6 @@ pnpm run start Ada
 | `pnpm run proof`   | Exercise the checks against valid and broken examples                  |
 | `pnpm run check`   | Run every check and record the revision, status and log in `evidence/` |
 
-Each `src/<module>/index.ts` owns its public API. Keep I/O in `src/adapters`. Parse external inputs directly with Zod and propagate failures with neverthrow. Keep the environment schema and `.env.example` in sync.
+Each `src/<module>/index.ts` owns its public API. Only that file can re-export names, directly from its own implementations, e.g. `export { greet, type NameError } from "./greet.js"`. Keep I/O in `src/adapters`. Parse external inputs directly with Zod and propagate failures with neverthrow. Keep the environment schema and `.env.example` in sync.
 
 For merge enforcement, require the `check` status on `main` and require up-to-date branches or a merge queue. A PR review note records the reasoning behind protected changes. Independent approval requires a GitHub ruleset.

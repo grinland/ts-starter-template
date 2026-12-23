@@ -14,7 +14,9 @@ import { test } from "node:test";
 
 function project(root) {
   symlinkSync(resolve("node_modules"), join(root, "node_modules"), "junction");
+  mkdirSync(join(root, "tools"));
   for (const file of [
+    "tools/public-exports.mjs",
     "tsconfig.json",
     ".oxlintrc.json",
     ".dependency-cruiser.mjs",
@@ -97,4 +99,31 @@ test("the production linter and compiler reject invalid source", () => {
     match(diagnostics, new RegExp(rule, "u"));
   }
   match(run("tsc", ["--noEmit"], 2), /TS2322/u);
+});
+
+test("Oxlint allows named public exports and stops a second hop at its source", () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "exports-"));
+  const { write, run } = project(dir.path);
+  const args = ["--type-aware", "--deny-warnings", "src"];
+  write("src/orders/order.ts", "export type Order = string; export const order = 1;");
+  write("src/orders/create.ts", "export const create = 2;");
+  write(
+    "src/orders/index.ts",
+    'export { create as make } from "./create.js"; export { type Order, order } from "./order.js";',
+  );
+  run("oxlint", args, 0);
+  write("src/orders/hop.ts", 'export { order } from "./order.js";');
+  write("src/orders/index.ts", 'export { order } from "./hop.js";');
+  write("src/other/index.ts", 'export { order } from "../orders/index.js";');
+  write("src/all/index.ts", 'export * from "./impl.js";');
+  write("src/all/impl.ts", "export const value = 1;");
+  const diagnostics = run("oxlint", [...args, "--format", "json"], 1);
+  const rejected = JSON.parse(diagnostics).diagnostics.filter(({ code }) =>
+    code.includes("public-exports"),
+  );
+  deepStrictEqual(rejected.map(({ filename }) => filename).toSorted(), [
+    "src/all/index.ts",
+    "src/orders/hop.ts",
+    "src/other/index.ts",
+  ]);
 });

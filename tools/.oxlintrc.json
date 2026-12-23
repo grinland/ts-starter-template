@@ -28,6 +28,8 @@
       {
         "case": "kebabCase"
       }
-    ]
-  }
+    ],
+    "starter/public-exports": "error"
+  },
+  "jsPlugins": ["./public-exports.mjs"]
 }
