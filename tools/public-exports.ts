@@ -1,10 +1,20 @@
+import type { ExportSpecifier, Program } from "oxc-parser";
 import { relative, resolve, sep } from "node:path";
+
+type Tree<T> = { readonly [K in keyof T]: Tree<T[K]> };
+type Position = Readonly<{ start: number }>;
+type Reject = (node: Position, message: string) => void;
+type Context = Readonly<{
+  filename: string;
+  report: (diagnostic: Readonly<{ message: string; node: Position }>) => void;
+}>;
+type Visitors = Readonly<{ Program: (program: Tree<Program>) => void }>;
 
 const root = resolve(import.meta.dirname, "..");
 const publicEntry = /^src\/[^/]+\/index\.ts$/u;
 const implementation = /^\.\/(?:[\w-]+\/)*[\w-]+(?:\.[\w-]+)*\.[jt]s$/u;
 
-function isNamed(item) {
+function isNamed(item: Tree<ExportSpecifier>): boolean {
   return (
     item.local.type === "Identifier" &&
     item.exported.type === "Identifier" &&
@@ -13,8 +23,8 @@ function isNamed(item) {
   );
 }
 
-export function checkExports(path, program, reject) {
-  const imported = new Set();
+function checkExports(path: string, program: Tree<Program>, reject: Reject): void {
+  const imported = new Set<string>();
   for (const node of program.body) {
     if (node.type === "ImportDeclaration") {
       for (const specifier of node.specifiers) {
@@ -34,7 +44,7 @@ export function checkExports(path, program, reject) {
       ) {
         expression = expression.expression;
       }
-      if (imported.has(expression.name)) {
+      if (expression.type === "Identifier" && imported.has(expression.name)) {
         reject(node, "Default re-exports are forbidden.");
       }
     }
@@ -42,7 +52,11 @@ export function checkExports(path, program, reject) {
       continue;
     }
     if (!node.source) {
-      if (node.specifiers.some((item) => imported.has(item.local.name))) {
+      if (
+        node.specifiers.some(
+          (item) => item.local.type === "Identifier" && imported.has(item.local.name),
+        )
+      ) {
         reject(node, "Use direct named re-exports from the implementation.");
       }
       continue;
@@ -53,7 +67,7 @@ export function checkExports(path, program, reject) {
       !implementation.test(from) ||
       /^\.\/index\.[jt]s$/u.test(from) ||
       /\.test\.[jt]s$/u.test(from) ||
-      !node.specifiers.length ||
+      node.specifiers.length === 0 ||
       !node.specifiers.every(isNamed)
     ) {
       reject(
@@ -65,14 +79,18 @@ export function checkExports(path, program, reject) {
 }
 
 const rule = {
-  create(context) {
+  create(context: Context): Visitors {
     return {
-      Program(program) {
+      Program(program: Tree<Program>): void {
         const path = relative(root, context.filename).split(sep).join("/");
-        checkExports(path, program, (node, message) => context.report({ node, message }));
+        checkExports(path, program, (node, message) => {
+          context.report({ message, node });
+        });
       },
     };
   },
 };
 
-export default { meta: { name: "starter" }, rules: { "public-exports": rule } };
+const plugin = { meta: { name: "starter" }, rules: { "public-exports": rule } };
+
+export { type Position, type Tree, checkExports, plugin as default };

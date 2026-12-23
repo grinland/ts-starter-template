@@ -145,8 +145,8 @@
       }
     },
     {
-      "files": ["src/**/*.ts"],
-      "excludeFiles": ["src/adapters/**/*.ts", "src/**/*.test.ts"],
+      "files": ["src/**/*.ts", "tools/**/*.ts"],
+      "excludeFiles": ["src/adapters/**/*.ts", "src/**/*.test.ts", "tools/**/*.test.ts"],
       "rules": {
         "no-restricted-globals": [
           "error",
@@ -186,5 +186,5 @@
       }
     }
   ],
-  "jsPlugins": ["./tools/public-exports.mjs"]
+  "jsPlugins": ["./tools/public-exports.ts"]
 }

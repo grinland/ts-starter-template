@@ -1,9 +1,27 @@
+import {
+  type CallExpression,
+  type MemberExpression,
+  type ObjectPropertyKind,
+  Visitor,
+  parseSync,
+} from "oxc-parser";
+import { type Position, type Tree, checkExports } from "./public-exports.ts";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { isBuiltin } from "node:module";
+import manifest from "../package.json" with { type: "json" };
 import { parseEnv } from "node:util";
-import { parseSync, Visitor } from "oxc-parser";
-import { checkExports } from "./public-exports.mjs";
+import process from "node:process";
+import { readFileSync } from "node:fs";
+
+type Fields = Readonly<Record<string, string>>;
+type Manifest = Readonly<{
+  dependencies: Fields;
+  devDependencies: Fields;
+  engines: Readonly<{ node: string; pnpm: string }>;
+  packageManager: string;
+  scripts: Fields;
+  type: string;
+}>;
 
 const runtime = new Set(["neverthrow", "zod"]);
 const envFile = "src/adapters/env.ts";
@@ -11,14 +29,21 @@ const forbiddenLocks =
   /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|bun\.lockb?)$/u;
 const disabled = new Set(["skip", "skipIf", "todo", "only", "runIf", "fails", "retry"]);
 
-function member(node) {
-  return node.computed ? node.property.value : node.property.name;
+function propertyName(node: Tree<MemberExpression | ObjectPropertyKind>): string | undefined {
+  if (node.type === "SpreadElement") {
+    return undefined;
+  }
+  const key = node.type === "Property" ? node.key : node.property;
+  if (!node.computed && (key.type === "Identifier" || key.type === "PrivateIdentifier")) {
+    return key.name;
+  }
+  return key.type === "Literal" && typeof key.value === "string" ? key.value : undefined;
 }
 
-export function inspect(path, source, example = "") {
+function inspect(path: string, source: string, example = ""): string[] {
   const { program, comments, errors } = parseSync(path, source);
-  const findings = [];
-  function reject(node, rule) {
+  const findings: string[] = [];
+  function reject(node: Position, rule: string): void {
     const line = source.slice(0, node.start).split("\n").length;
     findings.push(`${path}:${line} ${rule}`);
   }
@@ -32,8 +57,8 @@ export function inspect(path, source, example = "") {
   const edge = path.startsWith("src/adapters/");
   const test = /\.test\.(?:ts|mjs)$/u.test(path);
   checkExports(path, program, reject);
-  const validated = new Set();
-  const schemaKeys = new Map();
+  const validated = new Set<number>();
+  const schemaKeys = new Map<string, (string | undefined)[]>();
   for (const node of program.body) {
     if (node.type === "ImportDeclaration") {
       const name = node.source.value;
@@ -48,61 +73,65 @@ export function inspect(path, source, example = "") {
     if (path === envFile && node.type === "VariableDeclaration") {
       for (const { id, init } of node.declarations) {
         if (
+          id.type === "Identifier" &&
           init?.type === "CallExpression" &&
-          init.callee.property?.name === "object" &&
+          init.callee.type === "MemberExpression" &&
+          propertyName(init.callee) === "object" &&
           init.arguments[0]?.type === "ObjectExpression"
         ) {
-          schemaKeys.set(
-            id.name,
-            init.arguments[0].properties.map((key) => key.key?.name ?? key.key?.value),
-          );
+          schemaKeys.set(id.name, init.arguments[0].properties.map(propertyName));
         }
       }
     }
   }
   new Visitor({
-    TSUnknownKeyword: (node) => reject(node, "no unknown"),
-    TSAnyKeyword: (node) => reject(node, "no any"),
-    ThrowStatement: (node) => reject(node, "return a typed failure"),
-    ImportExpression(node) {
-      if (production) {
-        reject(node, "use static imports");
-      }
-    },
-    CallExpression(node) {
+    CallExpression(node: Tree<CallExpression>) {
       const { callee } = node;
       if (callee.type !== "MemberExpression") {
         return;
       }
-      const method = member(callee);
-      if (["any", "unknown", "parse", "parseAsync"].includes(method) && path.endsWith(".ts")) {
+      const method = propertyName(callee);
+      if (
+        method !== undefined &&
+        ["any", "unknown", "parse", "parseAsync"].includes(method) &&
+        path.endsWith(".ts")
+      ) {
         reject(node, "use a concrete schema and safeParse");
       }
       const input = node.arguments[0];
       if (
         path === envFile &&
         method === "safeParse" &&
-        input?.object?.name === "process" &&
-        member(input) === "env"
+        input?.type === "MemberExpression" &&
+        input.object.type === "Identifier" &&
+        input.object.name === "process" &&
+        propertyName(input) === "env"
       ) {
-        const keys = schemaKeys.get(callee.object.name);
-        const documented = Object.keys(parseEnv(example)).toSorted();
+        const keys =
+          callee.object.type === "Identifier" ? schemaKeys.get(callee.object.name) : undefined;
+        const documented = Object.keys(parseEnv(example));
         if (
-          !keys ||
-          keys.includes(undefined) ||
-          JSON.stringify(keys.toSorted()) !== JSON.stringify(documented)
+          keys === undefined ||
+          keys.length !== documented.length ||
+          !documented.every((key) => keys.includes(key))
         ) {
           reject(node, "match the Zod environment keys to .env.example");
         }
         validated.add(input.start);
       }
     },
-    MemberExpression(node) {
-      const key = member(node);
-      if (test && disabled.has(key)) {
+    ImportExpression(node: Position) {
+      if (production) {
+        reject(node, "use static imports");
+      }
+    },
+    MemberExpression(node: Tree<MemberExpression>) {
+      const key = propertyName(node);
+      if (test && key !== undefined && disabled.has(key)) {
         reject(node, "no skipped, focused or retried tests");
       }
       if (
+        node.object.type === "Identifier" &&
         node.object.name === "process" &&
         path.endsWith(".ts") &&
         (key === "env" || key === undefined) &&
@@ -111,6 +140,15 @@ export function inspect(path, source, example = "") {
         reject(node, "pass process.env directly to the environment schema");
       }
     },
+    TSAnyKeyword(node: Position) {
+      reject(node, "no any");
+    },
+    TSUnknownKeyword(node: Position) {
+      reject(node, "no unknown");
+    },
+    ThrowStatement(node: Position) {
+      reject(node, "return a typed failure");
+    },
   }).visit(program);
   if (path === envFile && validated.size !== 1) {
     reject(program, "validate the environment once");
@@ -118,8 +156,8 @@ export function inspect(path, source, example = "") {
   return findings;
 }
 
-export function manifestErrors(pkg, files, nodeVersion) {
-  const failures = [];
+function manifestErrors(pkg: Manifest, files: readonly string[], nodeVersion: string): string[] {
+  const failures: string[] = [];
   if (
     pkg.type !== "module" ||
     pkg.engines.node !== nodeVersion ||
@@ -142,14 +180,14 @@ export function manifestErrors(pkg, files, nodeVersion) {
     if (forbiddenLocks.test(path)) {
       failures.push(`Unexpected lockfile: ${path}`);
     }
-    if (/^(?:src|tests)\/.*\.[cm]?[jt]sx?$/u.test(path) && !path.endsWith(".ts")) {
+    if (/^(?:src|tests|tools)\/.*\.[cm]?[jt]sx?$/u.test(path) && !path.endsWith(".ts")) {
       failures.push(`Outside the TypeScript project: ${path}`);
     }
   }
   return failures;
 }
 
-function read(path) {
+function read(path: string): string {
   return readFileSync(path, "utf8");
 }
 
@@ -159,17 +197,15 @@ if (import.meta.main) {
   })
     .split("\0")
     .filter(Boolean);
-  const findings = manifestErrors(
-    JSON.parse(read("package.json")),
-    files,
-    read(".node-version").trim(),
-  );
+  const findings = manifestErrors(manifest, files, read(".node-version").trim());
   const example = read(".env.example");
   for (const path of files.filter((file) => /\.[cm]?[tj]sx?$/u.test(file))) {
     findings.push(...inspect(path, read(path), example));
   }
   if (findings.length > 0) {
-    process.stderr.write(findings.join("\n") + "\n");
+    process.stderr.write(`${findings.join("\n")}\n`);
     process.exitCode = 1;
   }
 }
+
+export { inspect, type Manifest, manifestErrors };
