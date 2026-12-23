@@ -1,0 +1,14 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "tasks": {
+    "fmt:check": {},
+    "lint": {},
+    "typecheck": {},
+    "build": { "outputs": ["dist/**"] },
+    "spec": { "dependsOn": ["build"], "cache": false },
+    "architecture": {},
+    "policy": { "cache": false },
+    "results": {},
+    "proof": { "cache": false }
+  }
+}
