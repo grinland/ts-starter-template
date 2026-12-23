@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { isBuiltin } from "node:module";
 import { parseEnv } from "node:util";
 import { parseSync, Visitor } from "oxc-parser";
+import { checkExports } from "./public-exports.mjs";
 
 const runtime = new Set(["neverthrow", "zod"]);
 const envFile = "src/adapters/env.ts";
@@ -30,14 +31,11 @@ export function inspect(path, source, example = "") {
   const production = path.startsWith("src/") && !path.endsWith(".test.ts");
   const edge = path.startsWith("src/adapters/");
   const test = /\.test\.(?:ts|mjs)$/u.test(path);
-  const imports = new Set();
+  checkExports(path, program, reject);
   const validated = new Set();
   const schemaKeys = new Map();
   for (const node of program.body) {
     if (node.type === "ImportDeclaration") {
-      for (const entry of node.specifiers) {
-        imports.add(entry.local.name);
-      }
       const name = node.source.value;
       const allowed =
         name.startsWith(".") ||
@@ -66,17 +64,6 @@ export function inspect(path, source, example = "") {
     TSUnknownKeyword: (node) => reject(node, "no unknown"),
     TSAnyKeyword: (node) => reject(node, "no any"),
     ThrowStatement: (node) => reject(node, "return a typed failure"),
-    ExportAllDeclaration: (node) => reject(node, "no re-exports"),
-    ExportNamedDeclaration(node) {
-      if (node.source || node.specifiers.some((item) => imports.has(item.local.name))) {
-        reject(node, "no re-exports");
-      }
-    },
-    ExportDefaultDeclaration(node) {
-      if (imports.has(node.declaration.name)) {
-        reject(node, "no re-exports");
-      }
-    },
     ImportExpression(node) {
       if (production) {
         reject(node, "use static imports");

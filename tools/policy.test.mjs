@@ -21,10 +21,9 @@ test("source violations report their rule and line", () => {
     ["throw new Error();", "return a typed failure"],
     ["// @ts-ignore", "no comments"],
     ["/* oxlint-disable */", "no comments"],
-    ['export * from "./impl.js";', "no re-exports"],
-    ['export {x} from "./impl.js";', "no re-exports"],
-    ['import { x } from "./impl.js"; export { x };', "no re-exports"],
-    ['import { x } from "./impl.js"; export default x;', "no re-exports"],
+    ['export * from "./impl.js";', "re-export"],
+    ['import { x } from "./impl.js"; export { x };', "re-export"],
+    ['import { x } from "./impl.js"; export default x;', "re-export"],
     ['import { x } from "unapproved";', "unapproved dependency"],
     ['import("node:fs");', "static imports"],
     ['import { env } from "node:process";', "unapproved dependency"],
@@ -67,4 +66,45 @@ test("reject package manager drift, unpinned or unapproved dependencies and unch
   equal(problems({ dependencies: { extra: "1.0.0" } }).length, 1);
   equal(problems({ scripts: { test: "npx foo" } }).length, 1);
   equal(problems({}, ["src/main.js", "package-lock.json", "sub/yarn.lock"]).length, 3);
+});
+
+test("a public entry can name local implementations exactly one hop away", () => {
+  const entry = "src/orders/index.ts";
+  for (const source of [
+    'export { x } from "./impl.js";',
+    'export { makeOrder, type Order } from "./order.js";',
+    'export type { Order as Purchase } from "./types/order.js";',
+    'export { create as makeOrder } from "./create.js";',
+    "const local = 1; export { local };",
+  ]) {
+    deepStrictEqual(inspect(entry, source), []);
+  }
+  const direct = 'export { order } from "./order.js";';
+  for (const path of [
+    "index.ts",
+    "src/index.ts",
+    "src/orders/internal.ts",
+    "src/orders/nested/index.ts",
+    "tests/orders/index.ts",
+  ]) {
+    match(inspect(path, direct)[0], /re-export/u);
+  }
+  for (const source of [
+    'export * from "./order.js";',
+    'export * as api from "./order.js";',
+    'export { default as order } from "./order.js";',
+    'export { order as default } from "./order.js";',
+    'export { order } from "./index.js";',
+    'export type { Order } from "./index.ts";',
+    'export { order } from "./order.test.js";',
+    'import { order } from "./order.js"; export default (order);',
+    'export type { Order } from "../other/index.js";',
+    'export { order } from "./../other/order.js";',
+    'export { order } from "./inner/../../other/order.js";',
+    'export { z } from "zod";',
+    'import { order as local } from "./order.js"; export { local as order };',
+    'import { order } from "./order.js"; export default order;',
+  ]) {
+    match(inspect(entry, source)[0], /re-export/u);
+  }
 });
