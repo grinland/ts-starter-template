@@ -1,3 +1,10 @@
+We value:
+
+1. Strictness. Prefer hard constraints (types, linting, invariants, formal verification, DST) over prose or human sampling.
+2. Simplicity. The fewest services, states, dependencies, nouns, and concepts.
+3. Speed. Fast feedback for users and agents, quick response times, efficient CI and algorithms, etc. Speed is a feature.
+4. Gall's Law. Proceed in simple, incremental steps and verify as you go.
+
 # Engineering principles
 
 1. Make the right path easy. Encode invariants in types and executable checks. When a correction recurs, teach the repository to catch it.
@@ -16,6 +23,7 @@ Our goal is to move everything from this section into deterministic constraints.
 - Keep public APIs small. Add a dependency, package, abstraction or service only for a demonstrated need. Avoid pass-through wrappers and measure performance on the user path. Prefer secure defaults even at a compatibility cost.
 - Validate every external input and response with Zod before use. Derive concrete types from schemas. Wrap fallible I/O, propagate typed failures and verify what users see on failure. Never report a failed write as saved.
 - Use names, types and tests to express intent. Choose named arguments when order is ambiguous. Document meaningful environment examples without secrets.
+- The repo must always be ready for independent concurrent application instances. Each instance must start, run and stop without interfering with any other instance, including across Git worktrees.
 - Give each filesystem or database test a unique temporary root. Close handles, stop servers and timers, reap child processes and restore globals, mocks and caches even on failure. Fix leaks exposed by shuffling.
 - For bug fixes, prove the same regression test fails for the intended reason before the fix and passes afterward. Exercise real integrations. Add passing and failing examples for each new check.
 - Keep one concern per branch and PR off main. Never widen a type or weaken a check, assertion or golden value to pass. In every affected PR, compare each removed or weakened assertion with its replacement, explain why and identify any lost coverage.

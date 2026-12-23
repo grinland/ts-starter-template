@@ -31,6 +31,12 @@ Keep Turborepo. Set up only the packages the project needs.
 - Extend Oxlint, dependency-cruiser, Knip, Vitest and `tools/` to cover every workspace. Check every manifest, TypeScript project, module boundary, environment schema and protected path. Keep root tooling covered. Fail if any source file escapes lint or typechecking.
 - Use fixtures to prove a public package import works from a clean build and private imports, cycles and business logic importing adapters fail. In each package independently, introduce a type error and a dropped Result, confirm the root check catches both, then restore the code.
 
+## Independent concurrent instances
+
+Make one command start an isolated instance in any worktree. For services, let the OS assign available ports and emit machine-readable readiness information with the actual endpoints. Give each instance its own database or schema, storage and temporary directory. Clean up owned resources on shutdown or startup failure.
+
+Test two instances running together with different inputs. For stateful apps, write distinct data to each, verify neither can see the other's data, stop one and verify the other still works. Always clean up both.
+
 ## Verify the layout and first working change
 
 1. For either layout, refresh the lockfile, run `pnpm install --frozen-lockfile` and verify the same root `pnpm run check` locally and in CI.
