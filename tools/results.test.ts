@@ -1,11 +1,11 @@
-import { deepStrictEqual } from "node:assert/strict";
 import { mkdtempDisposableSync, writeFileSync } from "node:fs";
+import { API } from "typescript/sync";
+import { deepStrictEqual } from "node:assert/strict";
 import { join } from "node:path";
 import { test } from "node:test";
-import { API } from "typescript/sync";
-import { typeViolations } from "./results.mjs";
+import { typeViolations } from "./results.ts";
 
-test("require handling for inferred, aliased and asynchronous Results", () => {
+await test("require handling for inferred, aliased and asynchronous Results", () => {
   const valid = [
     'import { type Result as R, err, okAsync } from "neverthrow";',
     "type Outcome = R<number, string>;",
@@ -38,7 +38,7 @@ test("require handling for inferred, aliased and asynchronous Results", () => {
   verify(valid, invalid);
 });
 
-test("bind concrete values only, including destructured and inferred parameters", () => {
+await test("bind concrete values only, including destructured and inferred parameters", () => {
   verify(
     [
       'import { z } from "zod";',
@@ -58,7 +58,7 @@ test("bind concrete values only, including destructured and inferred parameters"
   );
 });
 
-function verify(valid, invalid) {
+function verify(valid: readonly string[], invalid: readonly string[]): void {
   using dir = mkdtempDisposableSync("node_modules/.results-");
   const path = join(dir.path, "sample.mts");
   writeFileSync(path, [...valid, ...invalid].join("\n"));
@@ -68,7 +68,7 @@ function verify(valid, invalid) {
   deepStrictEqual(program.getSyntacticDiagnostics(), []);
   deepStrictEqual(program.getSemanticDiagnostics(), []);
   deepStrictEqual(
-    typeViolations(program, program.getSourceFile(path)).map(({ line }) => line),
+    typeViolations(program, path).map(({ line }) => line),
     invalid.map((_, index) => valid.length + index + 1),
   );
 }

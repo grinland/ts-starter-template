@@ -47,6 +47,7 @@ const rules = {
     doNotFollow: { path: "node_modules" },
     enhancedResolveOptions: {
       conditionNames: ["import", "node", "default"],
+      exportsFields: ["exports"],
     },
     tsPreCompilationDeps: true,
   },

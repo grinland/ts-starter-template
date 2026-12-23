@@ -25,7 +25,8 @@
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "skipLibCheck": false
+    "skipLibCheck": false,
+    "allowImportingTsExtensions": true
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts", "vitest.*.ts"]
+  "include": ["src/**/*.ts", "tests/**/*.ts", "vitest.*.ts", "tools/**/*.ts"]
 }

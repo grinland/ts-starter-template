@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
+import { type Manifest, inspect, manifestErrors } from "./policy.ts";
 import { deepStrictEqual, equal, match } from "node:assert/strict";
+import manifest from "../package.json" with { type: "json" };
 import { test } from "node:test";
-import { inspect, manifestErrors } from "./policy.mjs";
 
-test("concrete inputs and handled failures pass in adapters", () => {
+await test("concrete inputs and handled failures pass in adapters", () => {
   const valid =
     'import { z } from "zod"; const schema = z.string(); export function parse(value: string) { return schema.safeParse(value); }';
   deepStrictEqual(inspect("src/adapters/index.ts", valid), []);
@@ -14,8 +14,8 @@ test("concrete inputs and handled failures pass in adapters", () => {
   );
 });
 
-test("source violations report their rule and line", () => {
-  for (const [source, message] of [
+await test("source violations report their rule and line", () => {
+  const cases: [string, string][] = [
     ["function read(value: unknown) {}", "no unknown"],
     ["type Value = any;", "no any"],
     ["throw new Error();", "return a typed failure"],
@@ -32,43 +32,49 @@ test("source violations report their rule and line", () => {
     ["z.unknown()", "concrete schema"],
     ["z.any()", "concrete schema"],
     ["schema.parse(raw)", "safeParse"],
-  ]) {
-    const found = inspect("src/adapters/index.ts", "\n" + source);
+  ];
+  for (const [source, message] of cases) {
+    const found = inspect("src/adapters/index.ts", `\n${source}`);
     equal(found.length, 1, source);
-    match(found[0], new RegExp(`:2 .*${message}`, "u"));
+    match(found[0] ?? "", new RegExp(`:2 .*${message}`, "u"));
   }
   equal(inspect("src/domain/index.ts", 'import { writeFile } from "node:fs";').length, 1);
 });
 
-test("only the documented schema reads the environment", () => {
+await test("only the documented schema reads the environment", () => {
   const source = "const schema = z.object({PORT: z.string()}); schema.safeParse(process.env);";
   const path = "src/adapters/env.ts";
   deepStrictEqual(inspect(path, source, "PORT=1234"), []);
-  for (const example of ["", "PORT=1234\nMISSING=1"]) {
-    match(inspect(path, source, example)[0], /match the Zod/u);
+  for (const example of ["", "HOST=localhost", "PORT=1234\nMISSING=1"]) {
+    match(inspect(path, source, example)[0] ?? "", /match the Zod/u);
   }
-  match(inspect(path, "", "")[0], /validate the environment/u);
+  match(inspect(path, source.replace("PORT", "[key]"), "key=1234")[0] ?? "", /match the Zod/u);
+  match(inspect(path, "", "")[0] ?? "", /validate the environment/u);
 });
 
-test("reject test modifiers even in bracket notation", () => {
+await test("reject test modifiers even in bracket notation", () => {
   for (const key of ["skip", "skipIf", "only", "todo", "runIf", "fails", "retry"]) {
     equal(inspect("tests/sample.test.ts", `test["${key}"]("name", work);`).length, 1);
   }
 });
 
-test("reject package manager drift, unpinned or unapproved dependencies and unchecked source", () => {
-  const pkg = JSON.parse(readFileSync("package.json", "utf8"));
-  const problems = (changes, files = []) =>
-    manifestErrors({ ...pkg, ...changes }, files, pkg.engines.node);
-  deepStrictEqual(problems({}, ["pnpm-lock.yaml", "src/main.ts"]), []);
+function problems(changes: Partial<Manifest>, files: readonly string[] = []): string[] {
+  return manifestErrors({ ...manifest, ...changes }, files, manifest.engines.node);
+}
+
+await test("reject package manager drift, unpinned or unapproved dependencies and unchecked source", () => {
+  deepStrictEqual(problems({}, ["pnpm-lock.yaml", "src/main.ts", "tools/policy.ts"]), []);
   equal(problems({ packageManager: "yarn" }).length, 1);
   equal(problems({ dependencies: { zod: "latest" } }).length, 1);
   equal(problems({ dependencies: { extra: "1.0.0" } }).length, 1);
   equal(problems({ scripts: { test: "npx foo" } }).length, 1);
+  for (const file of ["tools/check.js", "tools/sub/other.mjs", "tools/test.cjs"]) {
+    deepStrictEqual(problems({}, [file]), [`Outside the TypeScript project: ${file}`]);
+  }
   equal(problems({}, ["src/main.js", "package-lock.json", "sub/yarn.lock"]).length, 3);
 });
 
-test("a public entry can name local implementations exactly one hop away", () => {
+await test("a public entry can name local implementations exactly one hop away", () => {
   const entry = "src/orders/index.ts";
   for (const source of [
     'export { x } from "./impl.js";',
@@ -87,7 +93,7 @@ test("a public entry can name local implementations exactly one hop away", () =>
     "src/orders/nested/index.ts",
     "tests/orders/index.ts",
   ]) {
-    match(inspect(path, direct)[0], /re-export/u);
+    match(inspect(path, direct)[0] ?? "", /re-export/u);
   }
   for (const source of [
     'export * from "./order.js";',
@@ -105,6 +111,6 @@ test("a public entry can name local implementations exactly one hop away", () =>
     'import { order as local } from "./order.js"; export { local as order };',
     'import { order } from "./order.js"; export default order;',
   ]) {
-    match(inspect(entry, source)[0], /re-export/u);
+    match(inspect(entry, source)[0] ?? "", /re-export/u);
   }
 });
