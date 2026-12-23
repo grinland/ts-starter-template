@@ -24,7 +24,7 @@ Keep the root `src/`. Remove `turbo` with pnpm, delete `turbo.json` and replace 
 
 Keep Turborepo. Set up only the packages the project needs.
 
-- Use a private workspace root for shared tooling, strict configs and one lockfile. Register `apps/*` for deployables and `packages/*` for libraries in `pnpm-workspace.yaml`. Move the sample into its owning package. Give each package its own ESM manifest, `src/`, tests and TypeScript config extending the shared strict base.
+- Use a private workspace root for shared tooling, strict configs and one lockfile. Register `apps/*` for deployables and `pkgs/*` for libraries in `pnpm-workspace.yaml`. Move the sample into its owning package. Give each package its own ESM manifest, `src/`, tests and TypeScript config extending the shared strict base.
 - Require each package to declare its own dependencies. Use `workspace:*` for internal dependencies and exact versions for external ones. Apps and libraries may depend on libraries. Reject dependencies on apps, cycles and undeclared imports.
 - Expose library entry points through `package.json` exports. Import across packages by package name. Reject private subpaths, relative paths and aliases that cross package boundaries. Keep the one-hop named re-export rule for public module indexes.
 - Run shared checks once at the root. Require every package to typecheck, build and run tests. Use Turbo to build dependencies before consumers typecheck or build, and build each app before its integration tests. Fail on missing tasks or empty suites.
