@@ -167,7 +167,19 @@
           "document",
           "window",
           "Bun",
-          "Deno"
+          "Deno",
+          "Date",
+          "crypto",
+          "performance",
+          "Temporal"
+        ],
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "Math",
+            "property": "random",
+            "message": "Pass randomness in from an adapter."
+          }
         ]
       }
     },
