@@ -1,0 +1,23 @@
+# TypeScript starter
+
+Use [the project prompt](PROMPT.md) to replace the sample. [AGENTS.md](AGENTS.md) explains what to optimize for.
+
+Use the Node release in `.node-version` and the pnpm release in `package.json`.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run check
+pnpm run start Ada
+```
+
+| Command            | Purpose                                                                |
+| ------------------ | ---------------------------------------------------------------------- |
+| `pnpm run dev Ada` | Build and run the CLI                                                  |
+| `pnpm run fmt`     | Format tracked project files                                           |
+| `pnpm run test`    | Build and run shuffled tests, including the compiled CLI               |
+| `pnpm run proof`   | Exercise the checks against valid and broken examples                  |
+| `pnpm run check`   | Run every check and record the revision, status and log in `evidence/` |
+
+Each `src/<module>/index.ts` owns its public API. Keep I/O in `src/adapters`. Parse external inputs directly with Zod and propagate failures with neverthrow. Keep the environment schema and `.env.example` in sync.
+
+For merge enforcement, require the `check` status on `main` and require up-to-date branches or a merge queue. A PR review note records the reasoning behind protected changes. Independent approval requires a GitHub ruleset.

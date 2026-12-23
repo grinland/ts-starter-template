@@ -1,0 +1,46 @@
+{
+  "name": "ts-starter-template",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare": "lefthook install",
+    "fmt": "oxfmt .",
+    "fmt:check": "oxfmt --check .",
+    "lint": "oxlint --type-aware --deny-warnings --report-unused-disable-directives .",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "test": "turbo run spec",
+    "spec": "vitest run",
+    "architecture": "depcruise --config .dependency-cruiser.mjs src tests && knip --include-entry-exports",
+    "policy": "node tools/policy.mjs",
+    "results": "node tools/results.mjs",
+    "proof": "node --test tools/*.test.mjs",
+    "check": "node tools/check.mjs",
+    "evidence": "pnpm run check",
+    "preinstall": "node -e \"if (!process.env.npm_config_user_agent?.startsWith('pnpm/')) process.exit(1)\"",
+    "dev": "pnpm run build && pnpm run start"
+  },
+  "dependencies": {
+    "neverthrow": "8.2.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "dependency-cruiser": "18.9.1",
+    "knip": "6.57.0",
+    "lefthook": "2.3.3",
+    "oxc-parser": "0.164.0",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "turbo": "2.11.17",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": "26.15.1",
+    "pnpm": "12.30.1"
+  },
+  "packageManager": "pnpm@12.30.1"
+}

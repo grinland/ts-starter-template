@@ -1,0 +1,7 @@
+packages:
+  - "."
+saveExact: true
+engineStrict: true
+strictPeerDependencies: true
+allowBuilds:
+  lefthook: true

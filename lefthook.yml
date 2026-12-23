@@ -1,0 +1,13 @@
+pre-commit:
+  parallel: true
+  commands:
+    format:
+      run: pnpm run fmt:check
+    lint:
+      run: pnpm run lint
+    types:
+      run: pnpm run typecheck
+    policy:
+      run: pnpm run policy
+    results:
+      run: pnpm run results
