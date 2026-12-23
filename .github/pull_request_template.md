@@ -12,6 +12,10 @@ What one thing changes for the user?
 - After
 - Revision
 
+## Assertion changes
+
+Required if any test assertion was removed or weakened, including through a deleted test or changed snapshot. For each change, identify the test, compare the old and new guarantees, explain why and link the replacement coverage or state what is now untested. Omit this section if none apply.
+
 ## Remaining uncertainty
 
 ## One decision needed, if any
