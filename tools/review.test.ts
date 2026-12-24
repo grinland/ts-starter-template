@@ -25,7 +25,13 @@ await test("protected files reject empty notes and placeholders", () => {
     "src/goldens/value.txt",
     "src/__snapshots__/data.snap",
   ]) {
-    for (const body of ["", "Review note:  \n## Other", "Review note: N/A"]) {
+    for (const body of [
+      "",
+      "Review note:  \n## Other",
+      "Review note: N/A",
+      "Review note: OK",
+      "Review note: TBD.",
+    ]) {
       strictEqual(reviewRequired(["README.md", path], body), true, path);
     }
   }
