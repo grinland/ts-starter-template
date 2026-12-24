@@ -14,7 +14,7 @@ I also audited our starter against her recommendations and tested a few apparent
 
 This is probably the most important thing to internalize.
 
-Lauren's original formulation had four layers. Her subsequent AI Engineer presentation separated runtime and formal verification into their own layer. The field manual combines these into five. genui{"citation":{"refs":["turn475184568view0","turn282288804view0","turn926906776view0"]}}
+Lauren's original formulation had four layers. Her subsequent [AI Engineer presentation](https://www.youtube.com/watch?v=O_zcc6Xl12g) separated runtime and formal verification into their own layer. The field manual combines these into five.
 
 | Priority | Layer | How we establish trust |
 |---|---|---|
@@ -69,7 +69,7 @@ This is a trivial example of an important distinction. Every existing test passe
 
 # 2. The trust ladder
 
-The field manual synthesizes Lauren's progression into five stages. I think this is an excellent roadmap for us. genui{"citation":{"refs":["turn926906776view0","turn178757782view0"]}}
+The [field manual](https://poteto.fyi/en/) synthesizes Lauren's progression into five stages. I think this is an excellent roadmap for us.
 
 | Level | Capability | Our current position |
 |---|---|---|
@@ -85,7 +85,7 @@ Interestingly, I think we're relatively advanced at level 3 while still having s
 
 Lauren describes spending her time manually interacting with Chrome DevTools on behalf of an agent. Once she automated that interaction, the agent could independently observe the consequences of its changes and iterate.
 
-She considers verification the single most important capability in her toolkit. genui{"citation":{"ref":"turn178757782view0"}}
+She considers [verification](https://www.youtube.com/watch?v=MN9dGgmLyso&t=303s) the single most important capability in her toolkit.
 
 Our `pnpm run verify` is excellent for automated testing, but it doesn't yet address the entirety of what Lauren means by verification.
 
@@ -108,7 +108,7 @@ This is where I'd invest next.
 
 Lauren's most popular prompt is essentially asking the agent to explain its understanding of the problem before beginning work.
 
-Her argument is that as implementation becomes cheaper, communicating the correct objective becomes a larger proportion of the total problem. genui{"citation":{"ref":"turn348306740view0"}}
+Her argument is that as implementation becomes cheaper, [communicating the correct objective](https://poteto.fyi/en/articles/) becomes a larger proportion of the total problem.
 
 I'd change our initialization prompt to establish these things before substantial implementation:
 
@@ -134,7 +134,7 @@ We're already doing this well. But Lauren's actual [`/correct` implementation](h
 4. Catch it with a behavioral test.
 5. Document it if judgement remains necessary.
 
-She also requires proving the new safeguard against an actual historical mistake. genui{"citation":{"ref":"turn777597440view0"}}
+She also requires [proving the new safeguard](https://github.com/cursor/plugins/blob/main/pstack/skills/correct/SKILL.md) against an actual historical mistake.
 
 I'd incorporate that ordering explicitly into our principles.
 
@@ -146,7 +146,7 @@ The next step is making the entire development environment independently reprodu
 
 An agent should be able to start from a clean checkout and obtain a fully functional development environment with one command. No preexisting databases, manually configured local services, shared credentials, global development state or occupied ports.
 
-Lauren also emphasizes establishing an explicit contract before unattended work, including autonomous decision-making scope, acceptance criteria, stopping conditions and a record of consequential decisions. genui{"citation":{"refs":["turn519487818view0","turn893759788view0"]}}
+Lauren also emphasizes establishing an [explicit contract](https://poteto.fyi/en/pstack/) before unattended work, including autonomous decision-making scope, acceptance criteria, stopping conditions and a record of consequential decisions.
 
 I'd put that in a separate reusable prompt for long-running tasks. It doesn't belong in every repository's permanent instructions.
 
@@ -156,7 +156,7 @@ This is where things become particularly interesting for your projects.
 
 Lauren distinguishes between the inner engineering loop and the outer loop that continually supplies updated information about what needs doing.
 
-Her open-source Benny automation separates issue triage from reproducing confirmed bugs and preparing fixes. genui{"citation":{"refs":["turn207819416view0","turn348306740view0"]}}
+Her open-source [Benny automation](https://poteto.fyi/en/articles/) separates issue triage from reproducing confirmed bugs and preparing fixes.
 
 For us, that might eventually look like:
 
@@ -185,7 +185,7 @@ This might be my favorite of Lauren's observations.
 
 Agents copy existing patterns. Every workaround, unnecessary abstraction, obsolete API and inconsistent convention becomes potential training material for the next change.
 
-Her `/correct` implementation explicitly assumes that an agent sees only a subset of files and imitates the nearest example. genui{"citation":{"ref":"turn777597440view0"}}
+Her [`/correct` implementation](https://github.com/cursor/plugins/blob/main/pstack/skills/correct/SKILL.md) explicitly assumes that an agent sees only a subset of files and imitates the nearest example.
 
 This has several implications.
 
@@ -207,7 +207,7 @@ Lauren's team built Dune, an internal framework for Electron applications. Much 
 
 For example, renderer and main-thread code live in separate directories with forbidden imports between them. React's `useEffect` is restricted to framework-level code.
 
-In her tibo.dog game project, performance-sensitive files use a `.hot.ts` suffix, allowing specialized lint rules to prohibit allocations. genui{"citation":{"refs":["turn282288804view0","turn475184568view0"]}}
+In her [tibo.dog game project](https://www.youtube.com/watch?v=O_zcc6Xl12g), performance-sensitive files use a `.hot.ts` suffix, allowing specialized lint rules to prohibit allocations.
 
 We already have the beginnings of this with `src/adapters/`.
 
@@ -229,7 +229,7 @@ I would only introduce each convention when an actual project needs it.
 
 One of Lauren's strongest observations is that APIs requiring subtle judgement to use correctly are particularly problematic for agents.
 
-Rather than expecting every agent to understand every nuance of React effects, her team restricted their use and provided higher-level APIs. genui{"citation":{"ref":"turn282288804view0"}}
+Rather than expecting every agent to understand every nuance of React effects, her team [restricted their use](https://www.youtube.com/watch?v=O_zcc6Xl12g) and provided higher-level APIs.
 
 For your projects, consider this:
 
@@ -255,7 +255,7 @@ This reinforces your preference for deep modules. I'd add another criterion for 
 
 ## D. Lint errors should teach the correct solution
 
-A surprisingly important detail. Lauren emphasizes making diagnostics direct the agent toward the underlying fix so it doesn't find a superficial workaround. genui{"citation":{"ref":"turn282288804view0"}}
+A surprisingly important detail. Lauren emphasizes [making diagnostics direct the agent toward the underlying fix](https://www.youtube.com/watch?v=O_zcc6Xl12g) so it doesn't find a superficial workaround.
 
 Our custom checks currently produce messages including:
 
@@ -283,7 +283,7 @@ This is a major missing component.
 
 Lauren's [verification skill](https://github.com/cursor/plugins/blob/main/pstack/skills/create-verification-skill/SKILL.md) creates a map of the application's features from the user's perspective, including how to reach them, exercise them, observe outcomes and handle prerequisites.
 
-She also has a separate maintenance process that checks the map against both source code and a running application. genui{"citation":{"refs":["turn355531284view0","turn616374230view0"]}}
+She also has a [separate maintenance process](https://poteto.fyi/en/pstack/) that checks the map against both source code and a running application.
 
 I'd adapt this to our preference for executable constraints by making the feature map itself executable.
 
@@ -324,7 +324,7 @@ For your projects, this could eventually double as product documentation, onboar
 
 Lauren uses TLA+ for complicated state machines and distributed behavior, Lean for certain algorithmic properties and property-based testing for user interfaces.
 
-Her `/statechart` tooling also makes formal models understandable visually. genui{"citation":{"refs":["turn282288804view0","turn250310098view0"]}}
+Her [`/statechart`](https://poteto.fyi/en/pstack/) tooling also makes formal models understandable visually.
 
 The interesting application for me is making product decisions explicit before implementation.
 
@@ -358,13 +358,13 @@ I'd use formal methods selectively for:
 - Tournament advancement.
 - Scheduling constraints.
 
-A particularly good requirement from her formal verification tooling is that every counterexample found in a model should be replayed against the actual implementation. The agent must also identify the assumptions and bounds of its proof. genui{"citation":{"refs":["turn468767412view0","turn250310098view0"]}}
+A particularly good requirement from her [formal verification tooling](https://poteto.fyi/en/pstack/) is that every counterexample found in a model should be replayed against the actual implementation. The agent must also identify the assumptions and bounds of its proof.
 
 ## G. Evaluate the instructions themselves
 
 This is one area where Lauren goes considerably further than we have.
 
-She suggests experimentally evaluating whether agent-facing prose improves outcomes. Her evaluation playbook uses controlled comparisons, isolated environments, predefined grading criteria and blinded evaluation. genui{"citation":{"refs":["turn290700099view0","turn475184568view0"]}}
+She suggests experimentally evaluating whether agent-facing prose improves outcomes. Her [evaluation playbook](https://poteto.fyi/en/interviews/) uses controlled comparisons, isolated environments, predefined grading criteria and blinded evaluation.
 
 We could do this with our own template.
 
@@ -505,7 +505,7 @@ The agent makes the architectural decision. Deterministic code performs the tran
 
 # 5. The gardener
 
-Lauren has a recurring concept of a gardener agent that periodically inspects the codebase for patterns that are beginning to propagate. genui{"citation":{"ref":"turn475184568view0"}}
+Lauren has a recurring concept of a [gardener agent](https://poteto.fyi/en/) that periodically inspects the codebase for patterns that are beginning to propagate.
 
 I think this is worth adopting almost wholesale.
 
