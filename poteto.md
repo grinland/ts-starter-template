@@ -1,3 +1,5 @@
+# Learnings from https://poteto.fyi
+
 I think Lauren is the closest match I've found to your philosophy of software engineering in the AI era.
 
 Georgios at Paradigm is thinking about how to exploit effectively unlimited engineering capacity. Lauren is thinking about **how to build an engineering environment in which you can trust effectively unlimited engineering capacity.**
