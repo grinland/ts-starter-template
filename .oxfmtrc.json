@@ -6,6 +6,7 @@
     "**/.turbo/**",
     "**/coverage/**",
     "evidence/**",
-    "pnpm-lock.yaml"
+    "pnpm-lock.yaml",
+    "poteto.md"
   ]
 }

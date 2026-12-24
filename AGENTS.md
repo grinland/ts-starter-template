@@ -7,13 +7,14 @@ We value:
 
 # Engineering principles
 
-1. Make the right path easy. Encode invariants in types and executable checks. When a correction recurs, teach the repository to catch it.
-2. Keep the system small. Minimize concepts, states, dependencies and services. Hide complexity behind narrow interfaces. Delete what no longer earns its place.
+1. Architecture is the strongest constraint. Follow the inverse pyramid. Eliminate mistakes through architecture first, then types, static analysis, runtime and formal verification, and finally prose. Reserve human judgement for what remains.
+2. The codebase is memory. Every pattern we permit becomes an example future agents may follow. Leave behind only patterns worth repeating. Hide complexity behind narrow interfaces and delete what no longer earns its place.
 3. Make failure explicit. Validate at the boundary, keep decisions independent of I/O and report success only when the work succeeded.
 4. Treat speed as a feature. Keep the user path fast and the feedback loop short.
 5. Follow Gall’s Law. Start with a working system. Change one thing at a time and verify each step.
-6. Make correctness independently verifiable. Reproduce failures, test the real user path and preserve the evidence. Fix the cause without weakening the check.
+6. Verification enables autonomy. An agent must be able to independently observe, reproduce and verify the consequences of its work. Build the tools that make this possible. Test the real user path and preserve the evidence.
 7. Make improvement measurable. Give agents objective feedback, reproducible experiments and explicit invariants so they can discover and verify improvements independently.
+8. Improve the environment. Make the right path easy. Every correction is an opportunity to eliminate a class of future mistakes. Verify that the improvement prevents the original failure without weakening the check.
 
 ## Judgement calls
 
