@@ -2,7 +2,7 @@
 
 I think Lauren is the closest match I've found to your philosophy of software engineering in the AI era.
 
-Georgios at Paradigm is thinking about how to exploit effectively unlimited engineering capacity. Lauren is thinking about **how to build an engineering environment in which you can trust effectively unlimited engineering capacity.**
+[Georgios at Paradigm](https://www.paradigm.xyz/writing/swarms) is thinking about how to exploit effectively unlimited engineering capacity. Lauren is thinking about **how to build an engineering environment in which you can trust effectively unlimited engineering capacity.**
 
 The latter is more immediately useful to us.
 
