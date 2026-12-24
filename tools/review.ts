@@ -7,12 +7,16 @@ const gates =
 const sensitive =
   /(?:^|[./_-])(?:auth|authentication|authorization|oauth|money|billing|payments?|goldens?|snapshots?|snap|fixtures?|tests?|spec)(?:[./_-]|$)/iu;
 
+function protectedPath(path: string): boolean {
+  return gates.test(path) || sensitive.test(path);
+}
+
 export function reviewRequired(paths: readonly string[], body: string): boolean {
-  if (!paths.some((path) => gates.test(path) || sensitive.test(path))) {
+  if (!paths.some((path) => protectedPath(path))) {
     return false;
   }
   const note = /^Review note:[ \t]*(.*)$/imu.exec(body)?.[1]?.trim() ?? "";
-  return note === "" || /^(?:n\/?a|none|todo|tbd|[-.]+)$/iu.test(note);
+  return note === "" || /^(?:n\/?a|none|todo|tbd|ok(?:ay)?|[-.]+)[.!]?$/iu.test(note);
 }
 
 if (import.meta.main) {
@@ -21,9 +25,10 @@ if (import.meta.main) {
     ["diff", "--name-only", "--no-renames", "-z", "HEAD^1", "HEAD", "--"],
     { encoding: "utf8" },
   );
-  if (reviewRequired(changes.split("\0"), readFileSync(0, "utf8"))) {
+  const paths = changes.split("\0");
+  if (reviewRequired(paths, readFileSync(0, "utf8"))) {
     process.stderr.write(
-      "Add a 'Review note:' line to the PR body explaining the protected change and its verification.\n",
+      `Protected files include ${paths.filter((path) => protectedPath(path)).join(", ")}. Add a line to the PR body beginning with "Review note:" explaining what changed and how you verified it.\n`,
     );
     process.exitCode = 1;
   }

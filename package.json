@@ -12,7 +12,7 @@
     "start": "node dist/main.js",
     "test": "turbo run spec",
     "spec": "vitest run",
-    "architecture": "depcruise --config .dependency-cruiser.mjs src tests tools && knip --include-entry-exports",
+    "architecture": "depcruise --output-type err-long --config .dependency-cruiser.mjs src tests tools && knip --include-entry-exports",
     "policy": "node tools/policy.ts",
     "results": "node tools/results.ts",
     "proof": "node --test tools/*.test.ts",
@@ -21,7 +21,7 @@
     "mutation": "stryker run",
     "hunt": "echo Continuous randomized simulation, differential testing, and fault injection are not implemented yet.",
     "evidence": "pnpm run check",
-    "preinstall": "node -e \"if (!process.env.npm_config_user_agent?.startsWith('pnpm/')) process.exit(1)\"",
+    "preinstall": "node -e \"if (!process.env.npm_config_user_agent?.startsWith('pnpm/')) { process.stderr.write('Run pnpm install with the pnpm version in packageManager.\\n'); process.exit(1) }\"",
     "dev": "pnpm run build && pnpm run start"
   },
   "dependencies": {

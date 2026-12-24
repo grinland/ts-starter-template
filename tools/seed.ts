@@ -14,7 +14,9 @@ const schema = z.object({
 });
 const parsed = schema.safeParse(env);
 if (!parsed.success) {
-  stderr.write(`${z.prettifyError(parsed.error)}\n`);
+  stderr.write(
+    `${z.prettifyError(parsed.error)}\nSet TEST_SEED to an integer from 0 to ${seedLimit - 1} or omit it for a random seed. Set TEST_PROFILE to check or verify.\n`,
+  );
   exit(1);
 }
 const seed = parsed.data.TEST_SEED ?? randomInt(seedLimit);

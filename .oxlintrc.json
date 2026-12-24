@@ -150,28 +150,94 @@
       "rules": {
         "no-restricted-globals": [
           "error",
-          "process",
-          "console",
-          "fetch",
-          "setInterval",
-          "setTimeout",
-          "setImmediate",
-          "WebSocket",
-          "localStorage",
-          "sessionStorage",
-          "globalThis",
-          "global",
-          "require",
-          "XMLHttpRequest",
-          "navigator",
-          "document",
-          "window",
-          "Bun",
-          "Deno",
-          "Date",
-          "crypto",
-          "performance",
-          "Temporal"
+          {
+            "name": "process",
+            "message": "Read process data in src/adapters and pass validated values in. Tools can import node:process."
+          },
+          {
+            "name": "console",
+            "message": "Return a value for the adapter to log. Tools can import node:console."
+          },
+          {
+            "name": "fetch",
+            "message": "Fetch and validate data in src/adapters. Pass the parsed value in."
+          },
+          {
+            "name": "setInterval",
+            "message": "Schedule repeated work in src/adapters. Pass each tick in as an event."
+          },
+          {
+            "name": "setTimeout",
+            "message": "Schedule timeouts in src/adapters. Pass expiry in as an event."
+          },
+          {
+            "name": "setImmediate",
+            "message": "Schedule work in src/adapters and keep the decision synchronous."
+          },
+          {
+            "name": "WebSocket",
+            "message": "Manage sockets in src/adapters. Pass validated messages in."
+          },
+          {
+            "name": "localStorage",
+            "message": "Read local storage in src/adapters. Pass the parsed value in."
+          },
+          {
+            "name": "sessionStorage",
+            "message": "Read session storage in src/adapters. Pass the parsed value in."
+          },
+          {
+            "name": "globalThis",
+            "message": "Pass the needed value as a parameter. Access globals in src/adapters."
+          },
+          {
+            "name": "global",
+            "message": "Pass the needed value as a parameter. Access globals in src/adapters."
+          },
+          {
+            "name": "require",
+            "message": "Use a static ESM import. Keep Node APIs in adapters or tools."
+          },
+          {
+            "name": "XMLHttpRequest",
+            "message": "Send requests in src/adapters. Pass validated responses in."
+          },
+          {
+            "name": "navigator",
+            "message": "Read browser capabilities in src/adapters and pass them in."
+          },
+          {
+            "name": "document",
+            "message": "Read and update the DOM in src/adapters. Pass data in."
+          },
+          {
+            "name": "window",
+            "message": "Handle browser events in src/adapters. Pass the event data in."
+          },
+          {
+            "name": "Bun",
+            "message": "Use Node APIs in src/adapters or tools and pass data in."
+          },
+          {
+            "name": "Deno",
+            "message": "Use Node APIs in src/adapters or tools and pass data in."
+          },
+          {
+            "name": "Date",
+            "message": "Read the clock in src/adapters and pass the timestamp in."
+          },
+          {
+            "name": "crypto",
+            "message": "Generate IDs and random values in src/adapters and pass them in."
+          },
+          {
+            "name": "performance",
+            "message": "Measure elapsed time in src/adapters and pass the duration in."
+          },
+          {
+            "name": "Temporal",
+            "message": "Read the clock in src/adapters and pass the timestamp in."
+          }
         ],
         "no-restricted-properties": [
           "error",

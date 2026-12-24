@@ -1,4 +1,4 @@
-import { API, type Program, type Type, TypeFlags } from "typescript/sync";
+import { API, type Program, SignatureKind, type Type, TypeFlags } from "typescript/sync";
 import {
   type Node,
   type SourceFile,
@@ -8,15 +8,24 @@ import {
   isBindingElement,
   isCallExpression,
   isConditionalExpression,
+  isElementAccessExpression,
   isExpression,
+  isFunctionDeclaration,
+  isFunctionExpression,
+  isFunctionLikeDeclaration,
+  isFunctionTypeNode,
   isIdentifier,
   isIfStatement,
+  isInterfaceDeclaration,
+  isMethodDeclaration,
+  isMethodSignatureDeclaration,
   isNewExpression,
   isParenthesizedExpression,
   isPrefixUnaryExpression,
   isPropertyAccessExpression,
   isReturnStatement,
   isSatisfiesExpression,
+  isSourceFile,
   isVariableDeclaration,
   isVariableOrParameterDeclaration,
   isYieldExpression,
@@ -60,6 +69,71 @@ export function typeViolations(program: ProjectView, path: string): Issue[] {
   const { fileName } = file;
   const test = fileName.endsWith(".test.ts");
 
+  function boundaryViolation(node: SourceNode): string | undefined {
+    if (!isCallExpression(node)) {
+      return undefined;
+    }
+    const { declaration } = checker.getResolvedSignature(node);
+    if (declaration === undefined) {
+      return undefined;
+    }
+    const zod = declaration.path.includes("/node_modules/zod/");
+    if (!zod && !declaration.path.endsWith("/lib.es5.d.ts")) {
+      return undefined;
+    }
+    const signature = declaration.resolve();
+    if (signature === undefined) {
+      return undefined;
+    }
+    const owner = isFunctionTypeNode(signature) ? signature.parent : signature;
+    if (
+      !isFunctionDeclaration(owner) &&
+      !isMethodSignatureDeclaration(owner) &&
+      !isVariableDeclaration(owner)
+    ) {
+      return undefined;
+    }
+    const method = owner.name?.getText();
+    if (!zod) {
+      if (
+        method === "parse" &&
+        isInterfaceDeclaration(owner.parent) &&
+        owner.parent.name.text === "JSON"
+      ) {
+        return "JSON.parse can throw and returns unchecked data. Use a safe JSON decoder and validate the result with a concrete Zod schema.";
+      }
+      return undefined;
+    }
+    if (method === "any" || method === "unknown") {
+      return `Zod ${method}() accepts every input. Define a concrete schema for the expected fields.`;
+    }
+    if (method === "parse" || method === "parseAsync") {
+      const safeMethod = method === "parse" ? "safeParse" : "safeParseAsync";
+      return `Zod ${method}() can throw. Use ${safeMethod}() and return err(...) on validation failure.`;
+    }
+    return undefined;
+  }
+
+  function forwardsResult(node: SourceNode): boolean {
+    let owner = node;
+    while (!isFunctionLikeDeclaration(owner) && !isSourceFile(owner)) {
+      owner = owner.parent;
+    }
+    if (!isArrowFunction(owner) && !isFunctionExpression(owner)) {
+      return true;
+    }
+    const context = checker.getContextualType(owner);
+    if (context === undefined) {
+      return true;
+    }
+    for (const signature of checker.getSignaturesOfType(context, SignatureKind.Call)) {
+      if ((checker.getReturnTypeOfSignature(signature).flags & TypeFlags.Void) !== 0) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   function handled(node: SourceNode, seen: readonly number[] = []): boolean {
     const parent = node.parent;
     if (isVariableDeclaration(parent) && isIdentifier(parent.name)) {
@@ -84,9 +158,17 @@ export function typeViolations(program: ProjectView, path: string): Issue[] {
     ) {
       return handled(parent, seen);
     }
-    if (isPropertyAccessExpression(parent) && isCallExpression(parent.parent)) {
+    if (
+      (isPropertyAccessExpression(parent) || isElementAccessExpression(parent)) &&
+      isCallExpression(parent.parent) &&
+      parent.parent.expression === parent
+    ) {
       const call = parent.parent;
-      const method = parent.name.text;
+      const declaration = checker.getResolvedSignature(call).declaration?.resolve();
+      const method =
+        declaration !== undefined && isMethodDeclaration(declaration)
+          ? declaration.name.getText()
+          : undefined;
       if (method === "isErr" || method === "isOk") {
         let condition = call.parent;
         while (isParenthesizedExpression(condition) || isPrefixUnaryExpression(condition)) {
@@ -112,7 +194,10 @@ export function typeViolations(program: ProjectView, path: string): Issue[] {
           ))
       );
     }
-    return isReturnStatement(parent) || isArrowFunction(parent) || isYieldExpression(parent);
+    if (isArrowFunction(parent) || isReturnStatement(parent)) {
+      return forwardsResult(parent);
+    }
+    return isYieldExpression(parent);
   }
 
   const nodes: Node[] = [];
@@ -135,15 +220,22 @@ export function typeViolations(program: ProjectView, path: string): Issue[] {
     const type = types[index];
     ok(type);
     const line = file.getLineAndCharacterOfPosition(node.getStart()).line + 1;
+    const message = boundaryViolation(node);
+    if (message !== undefined) {
+      issues.push({ line, message });
+    }
     if (isIdentifier(node)) {
       if ((type.flags & TypeFlags.AnyOrUnknown) !== 0) {
         issues.push({
           line,
-          message: `Parse input with Zod before binding ${node.text} (${checker.typeToString(type)}).`,
+          message: `${node.text} is inferred as ${checker.typeToString(type)}. Use a concrete type. For external data, bind the validated value after schema.safeParse(input) succeeds.`,
         });
       }
     } else if (!isAwaitExpression(node.parent) && isResult(type) && !handled(node)) {
-      issues.push({ line, message: "Handle or return this Result." });
+      issues.push({
+        line,
+        message: "Return this Result or handle both outcomes with .match(onOk, onErr).",
+      });
     }
   }
   return issues;
